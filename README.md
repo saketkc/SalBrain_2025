@@ -7,6 +7,7 @@ Code for the mediolateral and temporal (maturation) scoring of salamander pallia
 
 | Figure | Content | Script | Output |
 |---|---|---|---|
+| Fig. 4D | Genes varying along the mediolateral score, in ten gene modules | `scripts/medio_lateral_heatmap.R` | `plots/mediolateral_heatmap.pdf` |
 | Fig. 4E | Marker genes along the mediolateral score (scRNA-seq plots) | `scripts/medio_lateral_score.R` | `plots/mediolateral_score.pdf` (renamed in step 1 below) |
 | Fig. 4F, left | Salamander genes varying along the maturation score | `scripts/salamander_mouse_temporal_comparison.R` | `plots/salamander_varying_genes_heatmap.pdf` |
 | Fig. 4F, right | Mouse genes varying along the maturation score | `scripts/salamander_mouse_temporal_comparison.R` | `plots/mouse_varying_genes_heatmap.pdf` |
@@ -53,6 +54,9 @@ Rscript --no-save --no-restore scripts/mouse_temporal.R
 
 # 4. Salamander-mouse comparison (needs the outputs of 2 and 3)
 Rscript --no-save --no-restore scripts/salamander_mouse_temporal_comparison.R
+
+# 5. Mediolateral heatmap (uses only sal.full.spatial.rds)
+Rscript --no-save --no-restore scripts/medio_lateral_heatmap.R
 ```
 
 
