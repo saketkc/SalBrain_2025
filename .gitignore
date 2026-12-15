@@ -1,49 +1,54 @@
-# History files
+# Large inputs and generated outputs (objects are attached to the GitHub release)
+objects/
+plots/
+tables/
+logs/
+publication_plots/
+publication_data/
+*.rds
+*.RDS
+*.h5ad
+*.h5
+Rplots.pdf
+
+# R session files
 .Rhistory
 .Rapp.history
-
-# Session Data files
 .RData
 .RDataTmp
-
-# User-specific files
 .Ruserdata
 
-# Example code in package build process
-*-Ex.R
-
-# Output files from R CMD build
-/*.tar.gz
-
-# Output files from R CMD check
-/*.Rcheck/
-
-# RStudio files
+# RStudio
 .Rproj.user/
 
-# produced vignettes
-vignettes/*.html
-vignettes/*.pdf
+# Local R configuration (machine-specific library paths)
+.Rprofile
 
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
+# Secrets
+.Renviron
+.env
+.env.*
 .httr-oauth
 
-# knitr and R markdown default cache directories
-*_cache/
-/cache/
+# renv: keep activate.R and settings.json, ignore installed packages
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
 
-# Temporary files created by R markdown
+# knitr / R Markdown
+*_cache/
+*_files/
 *.utf8.md
 *.knit.md
 
-# R Environment Variables
-.Renviron
-
-# pkgdown site
-docs/
-
-# translation temp files
-po/*~
-
-# RStudio Connect folder
-rsconnect/
+# OS and editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.vscode/
+.idea/

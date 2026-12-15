@@ -1,8 +1,23 @@
+# The published analysis ran on R 4.2. R 4.4 changed the density() grid, which changes the
+# genes sctransform samples for its step-1 fit and hence every downstream result.
+# Restore the pre-4.4 behaviour inside sctransform::vst. This must run before Seurat is
+# loaded, because Seurat keeps its own imported copy of vst.
+if (getRversion() >= "4.4.0") {
+  if ("Seurat" %in% loadedNamespaces()) stop("source utils.R before loading Seurat")
+  local({
+    src <- deparse(sctransform::vst)
+    i <- grep("density(x = genes_log_gmean_step1", src, fixed = TRUE)
+    stopifnot(length(i) == 1)
+    src[i] <- sub("density(", "density(old.coords = TRUE, ", src[i], fixed = TRUE)
+    f <- eval(parse(text = src))
+    environment(f) <- asNamespace("sctransform")
+    assignInNamespace("vst", f, "sctransform")
+  })
+}
 suppressPackageStartupMessages({
   library(Seurat)
   library(cluster)
   library(tidyverse)
-  library(diffusionMap)
   library(princurve)
   library(ggpubr)
   library(FNN)
@@ -14,6 +29,15 @@ suppressPackageStartupMessages({
   library(sparseMatrixStats)
 })
 theme_set(theme_pubr())
+# The published analysis used Seurat 4 (v3 Assays); Seurat 5 changes SCTransform and marker results
+if (packageVersion("Seurat") >= "5") stop("Seurat 4.x required, found ", packageVersion("Seurat"))
+message(
+  "Seurat ", packageVersion("Seurat"), ", SeuratObject ", packageVersion("SeuratObject"),
+  ", sctransform ", packageVersion("sctransform")
+)
+
+# SCTransform on large objects (e.g. ~15k mouse cells) exceeds future's 500 MiB default
+options(future.globals.maxSize = Inf)
 
 stages <- paste0("ST", c("30", "33", "36", "41", "46", "50", "53", "55"))
 Spectral <- colorRampPalette(rev(brewer.pal(length(stages), "Spectral")))
@@ -53,7 +77,6 @@ GetVaryingGenes <- function(object, meta.data, tech.covariate = NULL, genes.to.t
   } else {
     tech.model.matrix <- NULL
   }
-
 
 
   z <- BiocParallel::bpparam()
@@ -151,6 +174,17 @@ DetermineNPCs <- function(object, var.thresh = 2.5) {
   return(npcs)
 }
 
+# Keep genes with >= 1 count in at least one cell, ordered by the number of such cells
+# (descending). The order matters: sctransform's random gene/cell sampling depends on it.
+KeepExpressedGenes <- function(object) {
+  pct.expressed <- rowSums(object[["RNA"]]@counts >= 1) %>% as.data.frame()
+  colnames(pct.expressed) <- "ncounts"
+  features.to.keep <- pct.expressed %>%
+    arrange(desc(ncounts)) %>%
+    filter(ncounts > 0) %>%
+    rownames()
+  subset(x = object, features = features.to.keep)
+}
 
 ProcessObject <- function(object, pca.var.thresh, align_PCs_to_gene = NULL, do.diffusion = FALSE) {
   object.subset <- DoFeatureSelection(object,
@@ -227,7 +261,9 @@ LearnPrinCurve <- function(object,
   )
   pc.line <- as.data.frame(pricu$s[order(pricu$lambda), ])
 
-  meta.data <- cbind(object@meta.data, cell.embeddings.forprincurv)
+  # drop stale embedding columns (e.g. from an earlier run) so cbind doesn't duplicate them
+  meta.data <- object@meta.data[, setdiff(colnames(object@meta.data), colnames(cell.embeddings.forprincurv)), drop = FALSE]
+  meta.data <- cbind(meta.data, cell.embeddings.forprincurv)
   meta.data$maturation.score <- pricu$lambda / max(pricu$lambda)
   meta.data$maturation.score.smooth <- KnnSmooth(meta.data$maturation.score, cell.embeddings.forprincurv[, 1:2], 20)
 
@@ -256,7 +292,6 @@ LearnPrinCurve <- function(object,
   } else {
     tech.model.matrix <- NULL
   }
-
 
 
   z <- BiocParallel::bpparam()
@@ -340,7 +375,7 @@ BreakDownPCA <- function(object, npcs, metadata.axes,
 
 
 GetVaryingGenes2 <- function(object, col.name,
-                            tech.covariate = NULL, genes.to.test = NULL, verbose = FALSE) {
+                             tech.covariate = NULL, genes.to.test = NULL, verbose = FALSE) {
   library(tradeSeq)
   meta.data <- object@meta.data
   pseudotime <- data.frame(
@@ -359,7 +394,6 @@ GetVaryingGenes2 <- function(object, col.name,
   } else {
     tech.model.matrix <- NULL
   }
-
 
 
   z <- BiocParallel::bpparam()

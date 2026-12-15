@@ -21,6 +21,8 @@ p.learncurve <- LearnPrinCurve(
   tech.covariate = NULL,
   dimnames.to.use = colnames(object@reductions$alignedPCA@cell.embeddings), only.prin = F,
   genes.to.test = VariableFeatures(object),
+  # pricu.f = 1 / 3,
+  # stretch = 2
   pricu.f = 2 / 3,
   stretch = 0
 )
@@ -28,7 +30,7 @@ p.learncurve
 
 meta.data <- p.learncurve$meta.data
 
-# correlate with WNT8B
+# orient the score so that it decreases with WNT8B (medial = 0)
 if (cor(object@assays$SCT@data["WNT8B", ], meta.data$maturation.score.smooth) > 0) {
   meta.data$maturation.score <- 1 - meta.data$maturation.score
   meta.data$maturation.score.smooth <- 1 - meta.data$maturation.score.smooth
@@ -64,7 +66,7 @@ boundaries <- aggregate(maturation.score ~ cluster, cluster.info, mean) %>%
   pull(maturation.score) %>%
   sort()
 
-regions <- rev(c("MP", "DP", "LP", "VP", "AMY"))
+regions <- c("MP", "DP", "LP", "VP", "AMY") # low to high score
 z <- Hmisc::cut2(x = cluster.info$maturation.score, cuts = sort(boundaries))
 levels(z) <- regions
 object$DV.Partition <- z
